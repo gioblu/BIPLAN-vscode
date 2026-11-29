@@ -89,8 +89,7 @@ function activate(context) {
             if (!terminal) {
                 terminal = vscode.window.createTerminal('BIPLAN Terminal');
             }
-            terminal.sendText('bcc ' + document.fileName + ' ' + document.fileName.split('.biplan')[0] + '.bip', true);
-            terminal.sendText('biplan -i ' + document.fileName.split('.biplan')[0] + '.bip -d');
+            terminal.sendText('biplan ' + document.fileName + -d');
             terminal.show();
         }
     });
