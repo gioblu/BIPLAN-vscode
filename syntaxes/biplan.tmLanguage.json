@@ -74,20 +74,11 @@
 			"match": "\\+\\+|--|==|!=|<=|>=|&&|\\|\\||<<|>>|\\+|\\-|\\*|\\/|%|<|>|&|\\||\\^|~|\\bnot\\b|="
 		},
 		{
-			"name": "entity.name.function.biplan",
-			"begin": "\\bfunction\\s+([a-zA-Z_][\\w]*)\\b",
-			"beginCaptures": {
-				"1": {
-					"name": "entity.name.function.biplan"
-				}
-			},
-			"end": "(?=\\breturn\\b)",
-			"patterns": [
-				{
-					"name": "variable.parameter.biplan",
-					"match": "\\$[\\w]+"
-				}
-			]
+		  "match": "\\b(function)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+		  "captures": {
+			"1": { "name": "keyword.control.biplan" },
+			"2": { "name": "entity.name.function.biplan" }
+		  }
 		},
 		{
 			"name": "entity.name.function.call.biplan",
