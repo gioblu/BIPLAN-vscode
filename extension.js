@@ -53,35 +53,49 @@ function activate(context) {
         { label: 'system', detail: 'Invoke an operating system command', documentation: '`system` invokes an operating system command to the host environment, returns after the command has been completed.' }
     ];
 
-    const provider = vscode.languages.registerCompletionItemProvider(
-        'biplan',
-        {
-            provideCompletionItems() {
-                return systemFunctions.map(fn => {
-                    const item = new vscode.CompletionItem(fn.label, vscode.CompletionItemKind.Function);
-                    if (fn.label === 'for') {
-                        item.insertText = new vscode.SnippetString(
-                            'for #i = 0 to 100 \n  print #i \nnext'
+    // --- hover index: compiled once at activation ---------------------------
+    const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const hoverIndex = systemFunctions
+        .map(fn => ({
+            fn,
+            re: new RegExp(
+                '\\b' + fn.label.trim().split(/\s+/).map(escapeRe).join('\\s+') + '\\b',
+                'g'
+            )
+        }))
+        // longest label first, so "input read" wins over "input"
+        .sort((a, b) => b.fn.label.length - a.fn.label.length);
+
+    const hoverProvider = vscode.languages.registerHoverProvider('biplan', {
+    provideHover(document, position) {
+            const line = document.lineAt(position.line).text;
+            const col = position.character;
+
+            for (const { fn, re } of hoverIndex) {
+                re.lastIndex = 0;                 // regexes are reused
+                let m;
+                while ((m = re.exec(line)) !== null) {
+                    const start = m.index;
+                    const end = start + m[0].length;
+                    if (col >= start && col <= end) {
+                        const md = new vscode.MarkdownString();
+                        md.appendMarkdown(`**${fn.label}** — ${fn.detail}\n\n`);
+                        md.appendMarkdown(fn.documentation);
+                        return new vscode.Hover(
+                            md,
+                            new vscode.Range(position.line, start, position.line, end)
                         );
-                    } else if (fn.label === 'while') {
-                        item.insertText = new vscode.SnippetString(
-                            'while ++@i < 100\n  print @i\nnext'
-                        );
-                    } else {
-                        // Default: insert label + parentheses snippet
-                        item.insertText = fn.insertText;
                     }
-
-                    item.detail = fn.detail;
-                    item.documentation = new vscode.MarkdownString(fn.documentation);
-                    return item;
-                });
+                }
             }
-        },
-        ' ', '('
-    );
+            return null;
+        }
+    });
 
-    context.subscriptions.push(provider);
+    context.subscriptions.push(hoverProvider);
+
+    context.subscriptions.push(hoverProvider);
 
     const saveListener = vscode.workspace.onDidSaveTextDocument(async (document) => {
         if (document.fileName.endsWith('.biplan')) {
@@ -89,7 +103,8 @@ function activate(context) {
             if (!terminal) {
                 terminal = vscode.window.createTerminal('BIPLAN Terminal');
             }
-            terminal.sendText('biplan ' + document.fileName + -d');
+            terminal.sendText('bcc ' + document.fileName + ' ' + document.fileName.split('.biplan')[0] + '.bip', true);
+            terminal.sendText('biplan -i ' + document.fileName.split('.biplan')[0] + '.bip -d');
             terminal.show();
         }
     });
@@ -103,3 +118,5 @@ module.exports = {
     activate,
     deactivate
 };
+
+vscode.window.showInformationMessage('BIPLAN extension activated');
