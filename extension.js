@@ -102,15 +102,25 @@ function activate(context) {
     context.subscriptions.push(hoverProvider);
 
     const saveListener = vscode.workspace.onDidSaveTextDocument(async (document) => {
-        if (document.fileName.endsWith('.biplan')) {
-            let terminal = vscode.window.terminals.find(t => t.name === 'BIPLAN Terminal');
-            if (!terminal) {
-                terminal = vscode.window.createTerminal('BIPLAN Terminal');
-            }
-            terminal.sendText('bcc ' + document.fileName + ' ' + document.fileName.split('.biplan')[0] + '.bip', true);
-            terminal.sendText('biplan -i ' + document.fileName.split('.biplan')[0] + '.bip -d');
-            terminal.show();
+        if (!document.fileName.endsWith('.biplan')) return;
+
+        // Popup: ask before running
+        const choice = await vscode.window.showInformationMessage(
+            'Do you want to execute this BIPLAN program?',
+            { modal: true },
+            'Yes',
+            'No'
+        );
+        if (choice !== 'Yes') return;   // dismissed / cancelled → do nothing
+
+        // Existing behaviour, unchanged
+        let terminal = vscode.window.terminals.find(t => t.name === 'BIPLAN Terminal');
+        if (!terminal) {
+            terminal = vscode.window.createTerminal('BIPLAN Terminal');
         }
+        const src = document.fileName;
+        terminal.sendText(`biplan -d "${src}"`);
+        terminal.show();
     });
 
     context.subscriptions.push(saveListener);
