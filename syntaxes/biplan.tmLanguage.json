@@ -32,7 +32,7 @@
 		},
 		{
 			"name": "support.function.biplan",
-			"match": "\\b(adc|args|delay|file|include|index|input|io|mem|millis|number|print|random|serial|size|string|system)\\b"
+			"match": "\\b(adc|args|delay|file|include|index|input|io|mem|millis|number|pipe|print|random|serial|size|string|system)\\b"
 		},
 		{
 			"name": "variable.language.at.biplan",
